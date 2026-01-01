@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Animaa Verse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <link
+      href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css"
+      rel="stylesheet"
+    />
+    <style>
+      :root.light {
+        --background-primary: #F5EFE6;
+        --background-secondary: #E8DFCA;
+        --background-tertiary: #EAE2C6;
+        --text-primary: #222831;
+        --text-secondary: #393E46;
+        --text-muted: #ADA991;
+        --accent: #6D94C5;
+        --accent-hover: #98D8EF;
+        --accent-action-watch: #E53E3E;
+        --accent-action-read: #3182CE;
+      }
+      :root.dark {
+        --background-primary: #222831;
+        --background-secondary: #393E46;
+        --background-tertiary: #5C5470;
+        --text-primary: #FAF0E6;
+        --text-secondary: #B9B4C7;
+        --text-muted: #948979;
+        --accent: #DFD0B8;
+        --accent-hover: #E8DFCA;
+        --accent-action-watch: #D53F8C;
+        --accent-action-read: #38B2AC;
+      }
+      body {
+        font-family: 'Roboto', sans-serif;
+        background-color: var(--background-primary);
+        color: var(--text-primary);
+        transition: background-color 0.3s ease, color 0.3s ease;
+      }
+      h1, h2, h3, h4, h5, h6 {
+        font-family: 'Poppins', sans-serif;
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+      }
+      .scrollbar-hide {
+        -ms-overflow-style: none;  /* IE and Edge */
+        scrollbar-width: none;  /* Firefox */
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-fade-in {
+        animation: fadeIn 0.7s ease-in-out;
+      }
+      @keyframes fade-down {
+        from { opacity: 0; transform: translateY(-10px) scale(0.95); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .animate-fade-down {
+        animation: fade-down 0.2s ease-out forwards;
+      }
+
+      /* Chatbot Styles */
+      .chatbot-container {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 1000;
+      }
+
+      .chatbot-button {
+        background-color: var(--accent);
+        color: var(--background-primary);
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        transition: all 0.3s;
+        border: none;
+        font-size: 1.5rem;
+      }
+
+      .chatbot-button:hover {
+        transform: scale(1.1);
+        background-color: var(--accent-hover);
+      }
+
+      .chatbot-window {
+        position: absolute;
+        bottom: 70px;
+        right: 0;
+        width: 350px;
+        height: 450px;
+        background: var(--background-primary);
+        border-radius: 15px;
+        box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid var(--background-secondary);
+      }
+
+      .chatbot-header {
+        background: var(--accent);
+        color: var(--background-primary);
+        padding: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .chatbot-header h3 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        font-family: 'Poppins', sans-serif;
+      }
+
+      .close-chatbot {
+        background: none;
+        border: none;
+        color: var(--background-primary);
+        font-size: 1.5rem;
+        cursor: pointer;
+        padding: 0;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .chatbot-messages {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background-color: var(--background-secondary);
+      }
+
+      .message {
+        max-width: 80%;
+        padding: 10px 15px;
+        border-radius: 18px;
+        font-size: 0.9rem;
+        line-height: 1.4;
+        word-wrap: break-word;
+      }
+
+      .bot-message {
+        background-color: var(--background-tertiary);
+        color: var(--text-primary);
+        align-self: flex-start;
+        border-bottom-left-radius: 5px;
+      }
+      .bot-message p, .bot-message ol, .bot-message ul {
+        margin: 0;
+      }
+
+      .user-message {
+        background-color: var(--accent);
+        color: var(--background-primary);
+        align-self: flex-end;
+        border-bottom-right-radius: 5px;
+      }
+
+      .chatbot-input-wrapper {
+        padding: 15px;
+        border-top: 1px solid var(--background-secondary);
+        background-color: var(--background-primary);
+      }
+
+      .chatbot-input {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .chatbot-input input {
+        flex: 1;
+        padding: 10px 15px;
+        border: 1px solid var(--background-secondary);
+        border-radius: 30px;
+        outline: none;
+        background-color: var(--background-secondary);
+        color: var(--text-primary);
+      }
+
+      .chatbot-input input::placeholder {
+        color: var(--text-muted);
+      }
+
+      .chatbot-input button {
+        background: var(--accent);
+        color: var(--background-primary);
+        border: none;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+        cursor: pointer;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: background-color: 0.3s;
+      }
+
+      .chatbot-input button:hover {
+        background-color: var(--accent-hover);
+      }
+
+      .chatbot-icon-button {
+        background: transparent;
+        color: var(--text-muted);
+        border: none;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+        cursor: pointer;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: color 0.3s, background-color 0.3s;
+      }
+      .chatbot-icon-button:hover {
+        color: var(--accent);
+        background-color: var(--background-secondary);
+      }
+      
+      .image-preview-container {
+        position: relative;
+        margin-bottom: 10px;
+        max-height: 100px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid var(--background-tertiary);
+      }
+      #image-preview {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .remove-preview-btn {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background: rgba(0,0,0,0.6);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        font-size: 14px;
+        line-height: 20px;
+        text-align: center;
+        cursor: pointer;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .typing-indicator {
+        display: none;
+        align-self: flex-start;
+        background-color: var(--background-tertiary);
+        padding: 10px 15px;
+        border-radius: 18px;
+        border-bottom-left-radius: 5px;
+        font-style: italic;
+        color: var(--text-muted);
+      }
+
+      /* Responsive chatbot */
+      @media (max-width: 768px) {
+        .chatbot-window {
+          width: 300px;
+          height: 400px;
+          right: 10px;
+        }
+        
+        .chatbot-container {
+          bottom: 10px;
+          right: 10px;
+        }
+      }
+    </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'background-primary': 'var(--background-primary)',
+            'background-secondary': 'var(--background-secondary)',
+            'background-tertiary': 'var(--background-tertiary)',
+            'text-primary': 'var(--text-primary)',
+            'text-secondary': 'var(--text-secondary)',
+            'text-muted': 'var(--text-muted)',
+            'accent': 'var(--accent)',
+            'accent-hover': 'var(--accent-hover)',
+            'accent-action-watch': 'var(--accent-action-watch)',
+            'accent-action-read': 'var(--accent-action-read)',
+          }
+        }
+      }
+    }
+  </script>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.1.1/",
+    "react": "https://aistudiocdn.com/react@^19.1.1",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.1.1/",
+    "react-router-dom": "https://aistudiocdn.com/react-router-dom@^7.8.2",
+    "react-dom": "https://aistudiocdn.com/react-dom@^19.1.1",
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2",
+    "@google/genai": "https://esm.sh/@google/genai"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+
+    <!-- Chatbot Assistant -->
+    <div class="chatbot-container">
+      <button class="chatbot-button" id="chatbotToggle" aria-label="Toggle Chatbot">
+        <i class="ri-chat-3-line"></i>
+      </button>
+      <div class="chatbot-window" id="chatbotWindow" role="dialog" aria-modal="true" aria-labelledby="chatbot-header-title">
+        <div class="chatbot-header">
+          <h3 id="chatbot-header-title">AnimaVerse Assistant</h3>
+          <button class="close-chatbot" id="closeChatbot" aria-label="Close Chatbot"><i class="ri-close-line"></i></button>
+        </div>
+        <div class="chatbot-messages scrollbar-hide" id="chatbotMessages">
+          <div class="message bot-message">
+            <p class="my-1">Hello! I'm your AnimaVerse assistant. How can I help you explore animated characters today?</p>
+          </div>
+        </div>
+        <div class="typing-indicator" id="typingIndicator" aria-live="polite">
+          Assistant is typing...
+        </div>
+        <div class="chatbot-input-wrapper">
+            <div id="image-preview-container" class="image-preview-container" style="display: none;">
+                <img id="image-preview" src="" alt="Screen preview" />
+                <button id="remove-preview" class="remove-preview-btn" aria-label="Remove screenshot preview">&times;</button>
+            </div>
+            <div class="chatbot-input">
+                <button id="captureScreenBtn" class="chatbot-icon-button" aria-label="Add a screenshot">
+                    <i class="ri-screenshot-2-line text-xl"></i>
+                </button>
+                <input type="text" id="chatbotInput" placeholder="Ask about characters..." aria-label="Chat input">
+                <button id="sendMessage" aria-label="Send Message">
+                    <i class="ri-send-plane-2-fill text-xl"></i>
+                </button>
+            </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      document.addEventListener('DOMContentLoaded', function() {
+        const chatbotToggle = document.getElementById('chatbotToggle');
+        const chatbotWindow = document.getElementById('chatbotWindow');
+        const closeChatbot = document.getElementById('closeChatbot');
+        const chatbotMessages = document.getElementById('chatbotMessages');
+        const chatbotInput = document.getElementById('chatbotInput');
+        const sendMessage = document.getElementById('sendMessage');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const captureScreenBtn = document.getElementById('captureScreenBtn');
+        const imagePreviewContainer = document.getElementById('image-preview-container');
+        const imagePreview = document.getElementById('image-preview');
+        const removePreviewBtn = document.getElementById('remove-preview');
+        
+        let chatHistory = [];
+        let capturedImageBase64 = null;
+        let pageContext = null;
+
+        window.addEventListener('animaa-verse:context-update', (event) => {
+            pageContext = event.detail;
+        });
+
+        function formatContextForAI(context) {
+            if (!context) return "";
+            let formatted = `The user is on the "${context.page}" page.\n`;
+            if (context.sections) {
+                formatted += "The following sections are visible:\n";
+                context.sections.forEach(section => {
+                    if (section.items && section.items.length > 0) {
+                        formatted += `- ${section.title}: ${section.items.join(', ')}\n`;
+                    }
+                });
+            } else if (context.content) {
+                formatted += "The main content is about:\n";
+                for (const key in context.content) {
+                    let value = context.content[key];
+                    if (Array.isArray(value)) value = value.join(', ');
+                    if (value) formatted += `- ${key.charAt(0).toUpperCase() + key.slice(1)}: ${value}\n`;
+                }
+            }
+            return formatted;
+        }
+
+        function markdownToHtml(text) {
+            let html = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>');
+            const lines = html.split('\n');
+            let finalHtml = '';
+            let inList = null;
+            for (const line of lines) {
+                const olMatch = line.match(/^\s*(\d+)\.\s+(.*)/);
+                const ulMatch = line.match(/^\s*[-*]\s+(.*)/);
+                if (olMatch) {
+                    if (inList !== 'ol') { if (inList) finalHtml += `</${inList}>`; finalHtml += '<ol class="list-decimal list-inside pl-4 my-2 space-y-1">'; inList = 'ol'; }
+                    finalHtml += `<li>${olMatch[2]}</li>`;
+                } else if (ulMatch) {
+                    if (inList !== 'ul') { if (inList) finalHtml += `</${inList}>`; finalHtml += '<ul class="list-disc list-inside pl-4 my-2 space-y-1">'; inList = 'ul'; }
+                    finalHtml += `<li>${ulMatch[1]}</li>`;
+                } else {
+                    if (inList) { finalHtml += `</${inList}>`; inList = null; }
+                    if (line.trim()) finalHtml += `<p class="my-1">${line}</p>`;
+                }
+            }
+            if (inList) finalHtml += `</${inList}>`;
+            return finalHtml.replace(/<p class="my-1"><\/p>/g, '');
+        }
+
+        chatbotToggle.addEventListener('click', function() {
+          const isHidden = chatbotWindow.style.display === 'none' || chatbotWindow.style.display === '';
+          chatbotWindow.style.display = isHidden ? 'flex' : 'none';
+          if (isHidden) chatbotInput.focus();
+        });
+        
+        closeChatbot.addEventListener('click', () => { chatbotWindow.style.display = 'none'; });
+        
+        function sendUserMessage() {
+          const message = chatbotInput.value.trim();
+          if (message === '' && !capturedImageBase64) return;
+          
+          if(message) addMessage(message, 'user');
+          chatbotInput.value = '';
+          
+          const imageToSend = capturedImageBase64;
+          if (capturedImageBase64) {
+              capturedImageBase64 = null;
+              imagePreviewContainer.style.display = 'none';
+              chatbotInput.placeholder = 'Ask about characters...';
+          }
+
+          getGeminiResponse(message, imageToSend);
+        }
+        
+        sendMessage.addEventListener('click', sendUserMessage);
+        chatbotInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendUserMessage(); });
+        
+        function addMessage(text, sender) {
+          const messageDiv = document.createElement('div');
+          messageDiv.classList.add('message', sender === 'user' ? 'user-message' : 'bot-message');
+          messageDiv.innerHTML = sender === 'bot' ? markdownToHtml(text) : text;
+          chatbotMessages.appendChild(messageDiv);
+          scrollToBottom();
+        }
+        
+        function scrollToBottom() {
+          chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+        }
+
+        async function getGeminiResponse(userMessage, imageBase64 = null) {
+          typingIndicator.style.display = 'block';
+          scrollToBottom();
+
+          try {
+            let fullPrompt = userMessage;
+            if (pageContext && !imageBase64) {
+                const contextString = `--- Current Page Context ---\n${formatContextForAI(pageContext)}--------------------------`;
+                fullPrompt = `${contextString}\n\nUser Question: ${userMessage}`;
+            }
+            
+            const userMessageParts = [];
+            if (fullPrompt) userMessageParts.push({ text: fullPrompt });
+            if (imageBase64) userMessageParts.push({ inlineData: { mimeType: 'image/jpeg', data: imageBase64.split(',')[1] }});
+
+            chatHistory.push({ role: 'user', parts: userMessageParts });
+            
+            const systemInstruction = `You are an expert assistant for the AnimaVerse website. Your primary function is to help users navigate and understand the website.
+
+**IMPORTANT CAPABILITIES:**
+
+1.  **Context Awareness:** Before the user's question, you might receive 'Current Page Context'. This data tells you exactly what the user is seeing on the website (e.g., lists of anime, character details). You MUST prioritize this context to answer questions directly. For example, if the context shows the top trending anime is 'Jujutsu Kaisen', and the user asks 'what's number one?', you must answer 'Jujutsu Kaisen' without asking for more information. This context is your primary way of "seeing" the page.
+
+2.  **Screenshot Analysis:** As a secondary tool, you can analyze screenshots. If a user provides an image, assume it's a screenshot of the website. Use it to answer their question if the page context is insufficient or unavailable.
+
+**RULES:**
+
+-   **DO NOT** say you cannot see the screen or website data. You can, through either page context or screenshots.
+-   Be direct, helpful, and use the provided information to give concrete answers.
+-   When providing lists, format them using markdown with each item on a new line.
+-   If asked about the website's creator, provide this info: "The website was developed by MIAN, an anime fan with skills in the MERN stack. You can reach him at miiankhiizar@gmail.com."`;
+
+
+            const response = await fetch('/api/gemini-proxy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    message: fullPrompt,
+                    imageBase64Data: imageBase64 ? imageBase64.split(',')[1] : null,
+                    history: chatHistory.slice(0, -1), // Send history without the current message
+                    systemInstruction: systemInstruction,
+                }),
+            });
+            
+            typingIndicator.style.display = 'none';
+            
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let botResponseText = '';
+
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', 'bot-message');
+            chatbotMessages.appendChild(messageDiv);
+
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                botResponseText += decoder.decode(value, { stream: true });
+                messageDiv.innerHTML = markdownToHtml(botResponseText);
+                scrollToBottom();
+            }
+            
+            chatHistory.push({ role: 'model', parts: [{ text: botResponseText }] });
+
+          } catch (error) {
+            console.error('Error fetching Gemini response:', error);
+            typingIndicator.style.display = 'none';
+            addMessage(error.message || "I'm having trouble connecting right now. Please try again later.", 'bot');
+          }
+        }
+        
+        captureScreenBtn.addEventListener('click', async () => {
+          try {
+            const stream = await navigator.mediaDevices.getDisplayMedia({ video: { mediaSource: "screen" } });
+            const video = document.createElement('video');
+            video.srcObject = stream;
+            video.onloadedmetadata = () => {
+              video.play();
+              const canvas = document.createElement('canvas');
+              canvas.width = video.videoWidth;
+              canvas.height = video.videoHeight;
+              canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+              capturedImageBase64 = canvas.toDataURL('image/jpeg');
+              imagePreview.src = capturedImageBase64;
+              imagePreviewContainer.style.display = 'block';
+              chatbotInput.placeholder = 'Ask a question about your screen...';
+              stream.getTracks().forEach(track => track.stop());
+            };
+          } catch (err) {
+            console.error("Screen capture failed or was cancelled:", err);
+          }
+        });
+
+        removePreviewBtn.addEventListener('click', () => {
+          capturedImageBase64 = null;
+          imagePreview.src = '';
+          imagePreviewContainer.style.display = 'none';
+          chatbotInput.placeholder = 'Ask about characters...';
+        });
+
+        setTimeout(() => {
+          addMessage("I can now see what page you're on! Ask me anything about the content you're viewing.", 'bot');
+        }, 1500);
+      });
+    </script>
+  </body>
+</html>
